@@ -1,0 +1,46 @@
+{
+  "qml": {
+    "name": "MerLin Photonic QML",
+    "train": {
+      "accuracy": 0.9254030640891955,
+      "f1": 0.7291788002329644,
+      "precision": 0.5850467289719626,
+      "recall": 0.9675425038639877,
+      "roc_auc": 0.9914584881222409
+    },
+    "test": {
+      "accuracy": 0.917228103946102,
+      "f1": 0.7306889352818372,
+      "precision": 0.5892255892255892,
+      "recall": 0.9615384615384616,
+      "roc_auc": 0.9842359783333267
+    },
+    "framework": "merlinquantum 0.3",
+    "backend": "Perceval SLOS \u2014 strong simulation of linear optics",
+    "circuit_type": "Photonic linear-optical, trainable BS + phase-shifter angles"
+  },
+  "classical": {
+    "name": "Classical MLP Baseline",
+    "train": {
+      "accuracy": 0.9118472768107805,
+      "f1": 0.6936158349595762,
+      "precision": 0.5425207152202355,
+      "recall": 0.9613601236476044,
+      "roc_auc": 0.9851723581259801
+    },
+    "test": {
+      "accuracy": 0.9098492139878088,
+      "f1": 0.7152988855116514,
+      "precision": 0.5666131621187801,
+      "recall": 0.9697802197802198,
+      "roc_auc": 0.9803680699975651
+    }
+  },
+  "improvement": {
+    "accuracy": 0.007378889958293167,
+    "f1": 0.015390049770185765,
+    "precision": 0.022612427106809108,
+    "recall": -0.008241758241758212,
+    "roc_auc": 0.0038679083357615607
+  }
+}

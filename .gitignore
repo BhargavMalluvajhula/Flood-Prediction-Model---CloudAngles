@@ -5,3 +5,25 @@ __pycache__/
 *.pyo
 *.pyd
 *.zip
+
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Extracted text / scratch files
+neat_model_extracted.txt
+pipeline_pdf_extracted.txt
+
+# PDF page renders
+neat_pdf_pages/
+
+# Raw / intermediate data exports
+mosaic_data/
+mosaic_data_quick/
+indian_basins_data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

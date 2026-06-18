@@ -1,37 +1,728 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flood Prediction Model - Live Demo</title>
-  <meta http-equiv="refresh" content="0; url=./flood_prediction_modeling/index.html" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudAngles - Flood Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(180deg, #07131c, #0d1d29);
-      color: #edf6fb;
-      font-family: "Segoe UI", Arial, sans-serif;
+    :root {
+      --bg-base: #05070f;
+      --bg-surface: #0d1117;
+      --bg-elevated: #161b22;
+      --border-subtle: #21262d;
+      --border-default: #30363d;
+      --text-primary: #f0f6fc;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --accent-blue: #58a6ff;
+      --accent-teal: #39d0d8;
+      --accent-green: #3fb950;
+      --accent-amber: #d29922;
+      --accent-orange: #f0883e;
+      --accent-red: #f85149;
+      --accent-purple: #bc8cff;
     }
-    .card {
-      max-width: 700px;
-      padding: 32px;
-      border-radius: 20px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.08);
-      text-align: center;
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg-base); color: var(--text-primary); font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+    button, select, input { font: inherit; }
+    button { cursor: pointer; }
+    #root { height: 100vh; display: flex; flex-direction: column; background: var(--bg-base); overflow: hidden; }
+    #topbar { height: 50px; flex: 0 0 50px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 16px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    #logo { width: 148px; height: auto; display: block; filter: brightness(1.18); }
+    .topbar-div { width: 1px; height: 22px; background: var(--border-default); flex: 0 0 auto; }
+    .topbar-title { font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .topbar-meta, .topbar-link, #ist-clock { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+    .topbar-link { text-decoration: none; }
+    .topbar-link:hover { color: var(--accent-blue); }
+    .live-label, .badge-live { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-green); font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-green); box-shadow: 0 0 0 3px rgba(63,185,80,.14); }
+    #alert-banner { display: none; padding: 8px 16px; border-bottom: 1px solid rgba(248,81,73,.35); background: rgba(248,81,73,.08); color: #ffb3ad; font-size: 12px; line-height: 1.45; }
+
+    #main { flex: 1 1 auto; min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(640px, 1fr) 410px; gap: 12px; padding: 12px; background: var(--bg-base); }
+    #left-col, #right-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+    #right-col { display: grid; grid-template-rows: 118px minmax(300px, 1fr) 126px 28px; overflow: hidden; }
+    .panel { border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-surface); overflow: hidden; }
+    .panel-pad { padding: 10px 12px; }
+    .panel-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .panel-label { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+    .panel-meta { font-size: 10px; color: var(--accent-purple); white-space: nowrap; }
+
+    #sat-panel { flex: 0 0 clamp(330px, 46vh, 470px); background: #000; }
+    #sat-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; background: #020409; }
+    #sat-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 57% 54%; display: block; transition: none !important; transform: scale(1.48); transform-origin: 57% 54%; filter: grayscale(1) contrast(1.12) brightness(.88); }
+    #sat-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .region-box { fill: none; stroke: var(--accent-amber); stroke-width: 1.5; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; }
+    .region-label { fill: var(--accent-amber); font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+    .station-pin { stroke: #05070f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .station-pulse { fill: none; stroke-width: 2; opacity: .8; animation: stn-pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes stn-pulse { from { transform: scale(.5); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
+    .station-label { fill: var(--text-primary); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: rgba(0,0,0,.88); stroke-width: 3px; }
+    #sat-badges { position: absolute; top: 11px; left: 12px; display: flex; gap: 8px; align-items: center; }
+    .badge-live, .badge-info { height: 24px; border: 1px solid var(--border-default); background: rgba(13,17,23,.82); border-radius: 4px; padding: 0 9px; font-size: 10px; }
+    .badge-info { display: inline-flex; align-items: center; color: var(--text-secondary); }
+    #sat-ts { position: absolute; left: 12px; bottom: 10px; background: rgba(13,17,23,.86); border: 1px solid var(--border-default); border-radius: 4px; padding: 5px 9px; color: var(--accent-blue); font-size: 11px; font-family: Consolas, monospace; }
+    #sat-attr { position: absolute; right: 12px; bottom: 12px; font-size: 9px; color: var(--text-muted); }
+    #sat-loader { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 13px; background: rgba(5,7,15,.92); z-index: 4; padding: 24px; text-align: center; }
+    .spinner, .spin-sm { border-radius: 50%; border: 2px solid var(--border-default); border-top-color: var(--accent-blue); animation: spin .75s linear infinite; }
+    .spinner { width: 30px; height: 30px; }
+    .spin-sm { width: 13px; height: 13px; display: inline-block; flex: 0 0 auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .diag { width: min(760px, 96%); max-height: 210px; overflow: auto; margin-top: 10px; border: 1px solid var(--border-default); background: rgba(0,0,0,.28); border-radius: 6px; padding: 10px; color: var(--text-secondary); font-size: 10px; line-height: 1.55; text-align: left; }
+
+    #stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .metric { border: 1px solid var(--border-subtle); background: var(--bg-elevated); border-radius: 7px; padding: 11px; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; }
+    .metric-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--text-secondary); }
+    .metric-value { margin-top: 8px; font-size: 26px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .metric-foot { margin-top: 8px; font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ops-row { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(320px, 1.2fr); gap: 12px; min-height: 0; }
+    #alert-panel { min-height: 188px; }
+    #selected-panel { min-height: 188px; }
+    .alert-state { display: inline-flex; align-items: center; height: 26px; border-radius: 4px; padding: 0 9px; font-size: 11px; font-weight: 800; letter-spacing: .08em; border: 1px solid var(--border-default); }
+    .alert-copy { margin-top: 10px; font-size: 12px; line-height: 1.55; color: rgba(240,246,252,.84); }
+    .alert-list { margin-top: 11px; display: grid; gap: 7px; }
+    .alert-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; border-top: 1px solid var(--border-subtle); padding-top: 7px; }
+    .alert-item span:first-child { color: var(--text-secondary); }
+    .alert-item span:last-child { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .selected-name { font-size: 18px; font-weight: 800; line-height: 1.2; }
+    .selected-sub { margin-top: 3px; color: var(--text-secondary); font-size: 11px; }
+    .detail-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .detail-cell { border: 1px solid var(--border-subtle); border-radius: 6px; padding: 8px; background: rgba(22,27,34,.66); }
+    .detail-k { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+    .detail-v { margin-top: 5px; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    #playbar { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+    .pbtn, .speed-btn { height: 28px; border: 1px solid var(--border-default); background: transparent; color: var(--text-secondary); border-radius: 4px; font-size: 11px; }
+    .pbtn:hover, .speed-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    #btn-play { width: 58px; background: var(--accent-blue); border-color: var(--accent-blue); color: #05070f; font-weight: 800; }
+    #btn-prev, #btn-next { width: 34px; }
+    #frame-label { width: 118px; color: var(--text-secondary); font-size: 10px; font-family: Consolas, monospace; }
+    #scrub-track { position: relative; flex: 1 1 auto; height: 28px; border-radius: 14px; background: rgba(240,246,252,.04); cursor: pointer; }
+    .scrub-tick { position: absolute; top: 8px; width: 1px; height: 12px; background: var(--border-default); transform: translateX(-50%); }
+    .scrub-lbl { position: absolute; top: 14px; transform: translateX(-50%); color: var(--text-muted); font-size: 8px; pointer-events: none; }
+    #scrub-head { position: absolute; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent-blue); transform: translateX(-50%); }
+    .speed-btn { padding: 0 9px; }
+    .speed-btn.active { color: var(--accent-blue); border-color: var(--accent-blue); }
+
+    .wx-loading { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 11px; }
+    .wx-headline { font-size: 12px; font-weight: 800; line-height: 1.25; }
+    .wx-briefing { font-size: 10.5px; color: rgba(240,246,252,.86); line-height: 1.35; margin-top: 5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .wx-alert { margin-top: 6px; border-left: 2px solid var(--accent-amber); background: rgba(210,153,34,.08); border-radius: 0 4px 4px 0; padding: 5px 8px; font-size: 10px; color: #f3d498; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wx-stations { display: none; }
+    .wx-pill { font-size: 10px; color: var(--accent-blue); border: 1px solid var(--border-default); border-radius: 4px; padding: 2px 7px; }
+    .wx-action { display: none; }
+    .wx-footer { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 5px; font-size: 10px; color: var(--text-muted); }
+    .wx-refresh { border: 1px solid var(--border-default); background: transparent; color: var(--text-secondary); border-radius: 4px; padding: 2px 8px; font-size: 10px; }
+    .wx-refresh:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+    #station-monitor-panel { min-height: 0; overflow: hidden; }
+    #stn-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 6px; height: calc(100% - 24px); min-height: 0; }
+    .scard { border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); padding: 7px 8px; cursor: pointer; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto 1fr auto; }
+    .scard:hover, .scard.selected { border-color: var(--accent-blue); }
+    .scard-r1, .scard-r3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .scard-name { font-size: 10.5px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .scard-state { font-size: 9px; font-weight: 800; }
+    .scard-river { font-size: 8.5px; color: var(--text-secondary); margin: 1px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .scard-prob { font-size: 18px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .scard-risk { display: none; }
+    .mini-row { margin-top: 3px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 9px; color: var(--text-muted); }
+    .mini-row b { color: var(--text-secondary); font-weight: 700; }
+    #trend-wrap { height: 74px; }
+    #trend-station-sel, #hist-controls select, #hist-controls input { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: 4px; font-size: 10px; padding: 4px 7px; max-width: 165px; }
+    #hist-panel { flex: 0 0 auto; }
+    #hist-toggle { width: 100%; height: 28px; display: flex; justify-content: space-between; align-items: center; border: 0; background: transparent; color: var(--text-primary); padding: 0 14px; font-size: 12px; font-weight: 700; }
+    #hist-toggle:hover { background: rgba(240,246,252,.03); }
+    #hist-body { display: none; border-top: 1px solid var(--border-subtle); }
+    #hist-panel.open #hist-body { display: block; }
+    #hist-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+    .hist-analyse { border: 0; background: var(--accent-blue); color: #05070f; border-radius: 4px; font-size: 11px; font-weight: 800; padding: 5px 13px; }
+    #hist-load { display: none; align-items: center; padding: 12px 14px; color: var(--text-secondary); font-size: 11px; gap: 8px; }
+    #hist-results { display: none; padding: 0 14px 12px; }
+    #hist-chart-wrap { height: 126px; }
+    #hist-stats { color: var(--text-muted); font-size: 10px; padding-top: 4px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
+    @media (max-width: 1120px) {
+      html, body { overflow: auto; }
+      #main { grid-template-columns: 1fr; }
+      #right-col { display: flex; overflow: visible; }
+      #sat-panel { flex-basis: 430px; }
     }
-    a { color: #39d0ff; }
+    @media (max-width: 760px) {
+      #topbar { height: auto; min-height: 50px; flex-wrap: wrap; padding: 10px 12px; }
+      .topbar-right { flex-wrap: wrap; }
+      #main { padding: 8px; gap: 8px; }
+      #stat-grid, #ops-row, .detail-grid { grid-template-columns: 1fr 1fr; }
+      #sat-panel { flex-basis: 340px; }
+      #playbar { overflow-x: auto; }
+      #sat-img { transform: scale(1.58); }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Opening Flood Prediction Team Dashboard...</h1>
-    <p>If the redirect does not happen automatically, open
-      <a href="./flood_prediction_modeling/index.html">the live dashboard here</a>.
-    </p>
-  </div>
+<div id="root">
+  <header id="topbar">
+    <div class="topbar-left">
+      <img id="logo" src="https://cdn.sanity.io/images/4fcly6h5/production/4da5eae6c8a7a42b59944763eb534c76afd3888f-466x98.svg" alt="CloudAngles">
+      <div class="topbar-div"></div>
+      <span class="topbar-title">Flood Intelligence</span>
+    </div>
+    <div class="topbar-right">
+      <span class="live-label"><span class="live-dot"></span>LIVE</span>
+      <span id="ist-clock"></span>
+      <div class="topbar-div"></div>
+      <span id="model-attr" class="topbar-meta" style="color:var(--accent-purple);font-weight:700">MerLin Photonic QML · Quandela Perceval SLOS</span>
+      <span id="metrics-strip" class="topbar-meta">F1 — · AUC — · Threshold 0.30</span>
+      <div class="topbar-div"></div>
+      <a href="https://www.data.jma.go.jp/" target="_blank" class="topbar-link" rel="noreferrer">Data: JMA / NOAA</a>
+    </div>
+  </header>
+
+  <div id="alert-banner"></div>
+
+  <main id="main">
+    <section id="left-col">
+      <div id="sat-panel" class="panel">
+        <div id="sat-wrap">
+          <img id="sat-img" crossorigin="anonymous" decoding="async" alt="Himawari-9 Thermal IR">
+          <svg id="sat-svg" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
+            <rect class="region-box" x="430" y="302" width="112" height="100"></rect>
+            <text class="region-label" x="438" y="296">TELANGANA</text>
+            <rect class="region-box" x="598" y="245" width="118" height="144"></rect>
+            <text class="region-label" x="604" y="239">ODISHA</text>
+            <g id="marker-layer"></g>
+          </svg>
+          <div id="sat-badges">
+            <div class="badge-live"><span class="live-dot"></span>LIVE</div>
+            <div class="badge-info">Himawari-9 - Band 13 TIR</div>
+          </div>
+          <div id="sat-ts"><span id="sat-ts-txt">Himawari-9 - Band 13 TIR - waiting</span></div>
+          <div id="sat-attr">Japan Meteorological Agency (JMA) / NOAA</div>
+          <div id="sat-loader">
+            <div class="spinner"></div>
+            <div>
+              <div style="font-size:12px;color:var(--text-secondary)">Loading satellite imagery</div>
+              <div style="font-size:10px;color:var(--text-muted);margin-top:4px">JMA South Asia Sector - Band 13</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="playbar" class="panel">
+        <button class="pbtn" id="btn-prev" onclick="Satellite.stepBack()">&#8249;</button>
+        <button class="pbtn" id="btn-play" onclick="Satellite.toggle()">Play</button>
+        <button class="pbtn" id="btn-next" onclick="Satellite.stepFwd()">&#8250;</button>
+        <span id="frame-label">Loading...</span>
+        <div id="scrub-track"></div>
+        <button class="speed-btn" data-speed="0.5" onclick="Satellite.setSpeed(0.5)">0.5x</button>
+        <button class="speed-btn active" data-speed="1" onclick="Satellite.setSpeed(1)">1x</button>
+        <button class="speed-btn" data-speed="2" onclick="Satellite.setSpeed(2)">2x</button>
+      </section>
+
+      <section id="stat-grid"></section>
+
+      <section id="ops-row">
+        <div id="alert-panel" class="panel panel-pad">
+          <div class="panel-hdr">
+            <span class="panel-label">Alert Mechanism</span>
+            <span id="alert-updated" class="panel-meta">Waiting</span>
+          </div>
+          <div id="alert-content" class="wx-loading"><div class="spin-sm"></div><span>Assessing basin risk...</span></div>
+        </div>
+        <div id="selected-panel" class="panel panel-pad">
+          <div class="panel-hdr">
+            <span class="panel-label">Selected Station</span>
+            <span id="selected-risk" class="panel-meta">Waiting</span>
+          </div>
+          <div id="selected-content"></div>
+        </div>
+      </section>
+    </section>
+
+    <aside id="right-col">
+      <section class="panel panel-pad">
+        <div class="panel-hdr">
+          <span class="panel-label">Weather Intelligence</span>
+          <span class="panel-meta">MerLin Photonic QML</span>
+        </div>
+        <div id="wx-panel">
+          <div class="wx-loading"><div class="spin-sm"></div><span>Generating analysis...</span></div>
+        </div>
+      </section>
+
+      <section id="station-monitor-panel" class="panel panel-pad">
+        <div class="panel-hdr">
+          <span class="panel-label">Station Monitor · MerLin QML</span>
+          <span id="stn-count" style="font-size:10px;color:var(--accent-teal)">Loading...</span>
+        </div>
+        <div id="stn-grid"></div>
+      </section>
+
+      <section class="panel panel-pad">
+        <div class="panel-hdr">
+          <span class="panel-label">Weather Trend</span>
+          <select id="trend-station-sel" onchange="selectedStation=this.value;renderAllStationViews();loadTrendChart()"></select>
+        </div>
+        <div id="trend-wrap"><canvas id="trend-chart"></canvas></div>
+      </section>
+
+      <section id="hist-panel" class="panel">
+        <button id="hist-toggle" onclick="document.getElementById('hist-panel').classList.toggle('open')">
+          <span>Historical Flood Analysis</span>
+          <span>&#9662;</span>
+        </button>
+        <div id="hist-body">
+          <div id="hist-controls">
+            <select id="hist-station"></select>
+            <input type="date" id="hist-from">
+            <span style="font-size:11px;color:var(--text-muted)">to</span>
+            <input type="date" id="hist-to">
+            <button class="hist-analyse" onclick="analyseHistory()">Analyse</button>
+          </div>
+          <div id="hist-load"><div class="spin-sm"></div><span>Loading history...</span></div>
+          <div id="hist-results">
+            <div id="hist-chart-wrap"><canvas id="hist-chart"></canvas></div>
+            <div id="hist-stats"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+const apiOverride = new URLSearchParams(location.search).get("api");
+const API = apiOverride || (location.port === "8000" ? "" : "http://localhost:8000");
+const stationPositions = {
+  Bhadrachalam_Godavari_TG: [505, 365],
+  Nalgonda_Krishna_TG: [462, 359],
+  Hyderabad_Musi_TG: [450, 336],
+  Warangal_Godavari_TG: [475, 316],
+  Cuttack_Mahanadi_OD: [658, 305],
+  Rourkela_Brahmani_OD: [632, 264],
+  Bhubaneswar_OD: [665, 326],
+  Balangir_Tel_OD: [608, 336]
+};
+let stations = [];
+let selectedStation = "Bhadrachalam_Godavari_TG";
+let trendChart = null;
+let histChart = null;
+
+const colorForRisk = risk => ({
+  HIGH: "var(--accent-red)",
+  WATCH: "var(--accent-amber)",
+  ELEVATED: "var(--accent-orange)",
+  LOW: "var(--accent-green)"
+}[risk] || "var(--accent-blue)");
+
+function fmtClock() {
+  const txt = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+  }).format(new Date());
+  document.getElementById("ist-clock").textContent = txt + " IST";
+}
+setInterval(fmtClock, 1000);
+fmtClock();
+
+async function getJson(path) {
+  const r = await fetch(API + path, { cache: "no-store" });
+  if (!r.ok) throw new Error(path + " HTTP " + r.status);
+  return r.json();
+}
+
+const Satellite = {
+  frames: [],
+  loaded: new Map(),
+  idx: 0,
+  timer: null,
+  speed: 1,
+  playing: false,
+  async init() {
+    const loader = document.getElementById("sat-loader");
+    const banner = document.getElementById("alert-banner");
+    try {
+      const data = await getJson("/satellite-frames");
+      if (!data.frames || data.frames.length === 0) {
+        const attempts = (data.attempts || []).map(a => `${a.status || "ERR"} ${a.url}`).join("\n");
+        loader.innerHTML = `<div style="font-size:13px;color:var(--accent-red);font-weight:700">Satellite frame check failed</div><pre class="diag">${escapeHtml(data.error || "No confirmed frames")}\n${escapeHtml(attempts)}</pre>`;
+        banner.style.display = "block";
+        banner.textContent = "Satellite imagery withheld: JMA returned no confirmed Band 13 JPEG frames.";
+        return;
+      }
+      this.frames = data.frames;
+      const srcEl = document.getElementById("sat-src-txt");
+      if (srcEl) srcEl.textContent = `Himawari-9 - ${data.sector} - Band 13 - ${data.cadence}`;
+      await this.preloadAll();
+      this.idx = this.frames.length - 1;
+      this.renderScrub();
+      this.show(this.idx);
+      loader.style.display = "none";
+      this.play();
+    } catch (err) {
+      loader.innerHTML = `<div style="font-size:13px;color:var(--accent-red);font-weight:700">Satellite service unavailable</div><pre class="diag">${escapeHtml(err.message)}</pre>`;
+    }
+  },
+  preloadAll() {
+    const tasks = this.frames.map(frame => new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.decoding = "async";
+      img.onload = () => { this.loaded.set(frame.url, img); resolve(true); };
+      img.onerror = () => resolve(false);
+      img.src = frame.url;
+    }));
+    return Promise.all(tasks).then(results => {
+      this.frames = this.frames.filter((frame, i) => results[i] && this.loaded.has(frame.url));
+    });
+  },
+  show(i) {
+    if (!this.frames.length) return;
+    this.idx = (i + this.frames.length) % this.frames.length;
+    const frame = this.frames[this.idx];
+    if (!this.loaded.has(frame.url)) return;
+    document.getElementById("sat-img").src = frame.url;
+    document.getElementById("sat-ts-txt").textContent = `Himawari-9 - Band 13 TIR - ${frame.ist}`;
+    document.getElementById("frame-label").textContent = `${this.idx + 1}/${this.frames.length} ${frame.ist}`;
+    const head = document.getElementById("scrub-head");
+    if (head) head.style.left = this.frames.length === 1 ? "100%" : `${(this.idx / (this.frames.length - 1)) * 100}%`;
+  },
+  renderScrub() {
+    const track = document.getElementById("scrub-track");
+    track.innerHTML = "";
+    this.frames.forEach((f, i) => {
+      const left = this.frames.length === 1 ? 100 : (i / (this.frames.length - 1)) * 100;
+      const tick = document.createElement("div");
+      tick.className = "scrub-tick";
+      tick.style.left = left + "%";
+      tick.onclick = e => { e.stopPropagation(); this.pause(); this.show(i); };
+      track.appendChild(tick);
+      if (i === 0 || i === this.frames.length - 1 || i % 3 === 0) {
+        const lbl = document.createElement("div");
+        lbl.className = "scrub-lbl";
+        lbl.style.left = left + "%";
+        lbl.textContent = f.ist.replace(" IST", "");
+        track.appendChild(lbl);
+      }
+    });
+    const head = document.createElement("div");
+    head.id = "scrub-head";
+    track.appendChild(head);
+    track.onclick = e => {
+      const rect = track.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      this.pause();
+      this.show(Math.round(pct * (this.frames.length - 1)));
+    };
+  },
+  play() {
+    if (this.timer) clearInterval(this.timer);
+    this.playing = true;
+    document.getElementById("btn-play").textContent = "Pause";
+    this.timer = setInterval(() => this.stepFwd(), 1400 / this.speed);
+  },
+  pause() {
+    this.playing = false;
+    document.getElementById("btn-play").textContent = "Play";
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  },
+  toggle() { this.playing ? this.pause() : this.play(); },
+  stepBack() { this.show(this.idx - 1); },
+  stepFwd() { this.show(this.idx + 1); },
+  setSpeed(speed) {
+    this.speed = speed;
+    document.querySelectorAll(".speed-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.speed) === speed));
+    if (this.playing) this.play();
+  }
+};
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function pct(value) {
+  return `${Math.round(Number(value || 0))}%`;
+}
+
+function riskTone(risk) {
+  const color = colorForRisk(risk);
+  return `color:${color};background:${hexAlpha(color, .12)};border-color:${hexAlpha(color, .45)}`;
+}
+
+async function loadMetrics() {
+  try {
+    const m = await getJson("/metrics");
+    const f1 = m.qml?.test_f1, auc = m.qml?.test_auc, thr = m.qml?.threshold ?? 0.30;
+    const f1s = (typeof f1 === "number") ? f1.toFixed(4) : "—";
+    const aucs = (typeof auc === "number") ? auc.toFixed(4) : "—";
+    document.getElementById("metrics-strip").textContent = `F1 ${f1s} · AUC ${aucs} · Threshold ${Number(thr).toFixed(2)}`;
+  } catch (err) {
+    document.getElementById("metrics-strip").textContent = "Metrics unavailable";
+  }
+}
+
+async function loadStations() {
+  const data = await getJson("/stations");
+  stations = (data.stations || []).filter(s => s.flood_probability !== null && s.flood_probability !== undefined);
+  // Merge real cloud-cover / rain-chance from Open-Meteo for display context
+  try {
+    const cc = await getJson("/cloud-cover");
+    const map = cc.stations || cc;
+    stations.forEach(s => {
+      const row = map[s.id] || {};
+      s.cloud_cover = row.current_cloud ?? 0;
+      s.rainfall_chance = row.current_rain ?? 0;
+      s.precipitation_probability = row.current_rain ?? 0;
+      s.precipitation_mm = s.rainfall_mm ?? 0;
+    });
+  } catch (err) { /* cloud context optional */ }
+  document.getElementById("stn-count").textContent = stations.length + " stations";
+  const trendSel = document.getElementById("trend-station-sel");
+  const histSel = document.getElementById("hist-station");
+  trendSel.innerHTML = "";
+  histSel.innerHTML = "";
+  stations.forEach(s => {
+    const text = `${s.name} (${s.river})`;
+    trendSel.appendChild(new Option(text, s.id));
+    histSel.appendChild(new Option(text, s.id));
+  });
+  renderAllStationViews();
+}
+
+function renderAllStationViews() {
+  renderStationCards();
+  renderMarkers();
+  renderOverviewStats();
+  renderSelectedStation();
+  renderAlertPanel();
+}
+
+function renderOverviewStats() {
+  if (!stations.length) return;
+  const top = [...stations].sort((a, b) => b.flood_probability - a.flood_probability)[0];
+  const avgFlood = stations.reduce((sum, s) => sum + Number(s.flood_probability || 0), 0) / stations.length;
+  const avgCloud = stations.reduce((sum, s) => sum + Number(s.cloud_cover || 0), 0) / stations.length;
+  const maxRain = Math.max(...stations.map(s => Number(s.rainfall_chance ?? s.precipitation_probability ?? 0)));
+  const watchCount = stations.filter(s => Number(s.flood_probability || 0) >= 45).length;
+  const metrics = [
+    ["Alert Level", top.risk, `${watchCount} station${watchCount === 1 ? "" : "s"} at WATCH or above`, colorForRisk(top.risk)],
+    ["Peak Flood Chance", pct(top.flood_probability), top.name, colorForRisk(top.risk)],
+    ["Rainfall Chance", pct(maxRain), "Highest next 6 hours", "var(--accent-teal)"],
+    ["Average Cloud Cover", pct(avgCloud), `Flood average ${pct(avgFlood)}`, "var(--accent-blue)"]
+  ];
+  document.getElementById("stat-grid").innerHTML = metrics.map(([label, value, foot, color]) => `
+    <div class="metric">
+      <div>
+        <div class="metric-label">${escapeHtml(label)}</div>
+        <div class="metric-value" style="color:${color}">${escapeHtml(value)}</div>
+      </div>
+      <div class="metric-foot">${escapeHtml(foot)}</div>
+    </div>`).join("");
+}
+
+function renderAlertPanel() {
+  if (!stations.length) return;
+  const ranked = [...stations].sort((a, b) => b.flood_probability - a.flood_probability);
+  const top = ranked[0];
+  const watch = ranked.filter(s => Number(s.flood_probability || 0) >= 45);
+  const status = top.flood_probability >= 70 ? "WARNING" : top.flood_probability >= 45 ? "WATCH" : "CLEAR";
+  const color = status === "WARNING" ? "var(--accent-red)" : status === "WATCH" ? "var(--accent-amber)" : "var(--accent-green)";
+  document.getElementById("alert-updated").textContent = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()) + " IST";
+  document.getElementById("alert-content").innerHTML = `
+    <div class="alert-state" style="color:${color};background:${hexAlpha(color, .12)};border-color:${hexAlpha(color, .42)}">${status}</div>
+    <div class="alert-copy">${escapeHtml(top.name)} is the current lead basin signal at ${pct(top.flood_probability)} flood probability. Rainfall chance is ${pct(top.rainfall_chance ?? top.precipitation_probability)} with ${pct(top.cloud_cover)} cloud cover.</div>
+    <div class="alert-list">
+      ${ranked.slice(0, 3).map(s => `<div class="alert-item"><span>${escapeHtml(s.name)}</span><span style="color:${s.color || colorForRisk(s.risk)}">${pct(s.flood_probability)}</span></div>`).join("")}
+    </div>`;
+  const banner = document.getElementById("alert-banner");
+  if (watch.length) {
+    banner.style.display = "block";
+    banner.textContent = `${status}: ${watch.map(s => s.name).join(", ")} require closer monitoring.`;
+  } else {
+    banner.style.display = "none";
+  }
+}
+
+function renderSelectedStation() {
+  const station = stations.find(s => s.id === selectedStation) || stations[0];
+  if (!station) return;
+  selectedStation = station.id;
+  document.getElementById("selected-risk").textContent = station.risk;
+  document.getElementById("selected-risk").style.color = station.color || colorForRisk(station.risk);
+  document.getElementById("selected-content").innerHTML = `
+    <div class="selected-name">${escapeHtml(station.name)}</div>
+    <div class="selected-sub">${escapeHtml(station.river)} basin - ${escapeHtml(station.state)}</div>
+    <div class="detail-grid">
+      <div class="detail-cell"><div class="detail-k">Flood</div><div class="detail-v" style="color:${station.color || colorForRisk(station.risk)}">${pct(station.flood_probability)}</div></div>
+      <div class="detail-cell"><div class="detail-k">Rain Chance</div><div class="detail-v" style="color:var(--accent-teal)">${pct(station.rainfall_chance ?? station.precipitation_probability)}</div></div>
+      <div class="detail-cell"><div class="detail-k">Cloud</div><div class="detail-v" style="color:var(--accent-blue)">${pct(station.cloud_cover)}</div></div>
+      <div class="detail-cell"><div class="detail-k">Rainfall</div><div class="detail-v" style="color:var(--accent-purple)">${Number(station.precipitation_mm || 0).toFixed(1)}mm</div></div>
+    </div>`;
+}
+
+function renderStationCards() {
+  const grid = document.getElementById("stn-grid");
+  grid.innerHTML = stations.map(s => {
+    const color = s.color || colorForRisk(s.risk);
+    return `<div class="scard ${s.id === selectedStation ? "selected" : ""}" onclick="selectStation('${s.id}')" style="border-color:${s.id === selectedStation ? "var(--accent-blue)" : "var(--border-subtle)"}">
+      <div class="scard-r1"><span class="scard-name">${escapeHtml(s.name)}</span><span class="scard-state" style="color:${color}">${escapeHtml(s.state)}</span></div>
+      <div class="scard-river">${escapeHtml(s.river)}</div>
+      <div class="scard-r3"><span class="scard-prob">${pct(s.flood_probability)}</span><span class="scard-state" style="color:${color}">${escapeHtml(s.risk)}</span></div>
+      <div class="mini-row"><span><b>Rain</b> ${pct(s.rainfall_chance ?? s.precipitation_probability)}</span><span><b>Cloud</b> ${pct(s.cloud_cover)}</span></div>
+    </div>`;
+  }).join("");
+}
+
+function renderMarkers() {
+  const layer = document.getElementById("marker-layer");
+  layer.innerHTML = "";
+  stations.forEach(s => {
+    const pos = stationPositions[s.id];
+    if (!pos) return;
+    const color = s.color || colorForRisk(s.risk);
+    const pulse = s.flood_probability >= 45 ? `<circle class="station-pulse" cx="${pos[0]}" cy="${pos[1]}" r="9" stroke="${color}"></circle>` : "";
+    layer.insertAdjacentHTML("beforeend", `<g>
+      ${pulse}
+      <circle class="station-pin" cx="${pos[0]}" cy="${pos[1]}" r="${s.id === selectedStation ? 8 : 6}" fill="${color}"></circle>
+      <text class="station-label" x="${pos[0] + 10}" y="${pos[1] + 3}">${escapeHtml(s.name)}</text>
+    </g>`);
+  });
+}
+
+function hexAlpha(color, alpha) {
+  const map = {
+    "var(--accent-red)": `rgba(248,81,73,${alpha})`,
+    "var(--accent-amber)": `rgba(210,153,34,${alpha})`,
+    "var(--accent-orange)": `rgba(240,136,62,${alpha})`,
+    "var(--accent-green)": `rgba(63,185,80,${alpha})`,
+    "var(--accent-blue)": `rgba(88,166,255,${alpha})`,
+    "var(--accent-teal)": `rgba(57,208,216,${alpha})`,
+    "var(--accent-purple)": `rgba(188,140,255,${alpha})`
+  };
+  if (map[color]) return map[color];
+  if (String(color).startsWith("#") && color.length === 7) {
+    const r = parseInt(color.slice(1, 3), 16);
+    const g = parseInt(color.slice(3, 5), 16);
+    const b = parseInt(color.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+  return `rgba(88,166,255,${alpha})`;
+}
+
+function selectStation(id) {
+  selectedStation = id;
+  document.getElementById("trend-station-sel").value = id;
+  renderAllStationViews();
+  loadTrendChart();
+}
+
+async function loadWeather() {
+  const panel = document.getElementById("wx-panel");
+  try {
+    const wx = await getJson("/weather-commentary");
+    const level = wx.alert_level || wx.alert || "WATCH";
+    const headline = wx.model_used === "fallback" && String(wx.headline || "").startsWith("Set ")
+      ? "Weather intelligence running in fallback mode"
+      : (wx.headline || "Weather intelligence active");
+    const briefing = String(wx.briefing || "").split(". ")[0].replace(/\.$/, "");
+    const stationLine = (wx.key_stations || wx.tags || []).slice(0, 3).join(", ");
+    const alertLine = stationLine ? `${level} - ${stationLine}` : `${level} - ${wx.alert_reason || "Routine monitoring"}`;
+    panel.innerHTML = `
+      <div class="wx-headline">${escapeHtml(headline)}</div>
+      <div class="wx-briefing">${escapeHtml(briefing)}</div>
+      <div class="wx-alert">${escapeHtml(alertLine)}</div>
+      <div class="wx-footer"><span>${escapeHtml(wx.generated_at || wx.updated_at || "")}</span><button class="wx-refresh" onclick="refreshWeather()">Refresh</button></div>`;
+  } catch (err) {
+    panel.innerHTML = `<div class="wx-alert">Weather intelligence unavailable - ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function refreshWeather() {
+  document.getElementById("wx-panel").innerHTML = '<div class="wx-loading"><div class="spin-sm"></div><span>Generating analysis...</span></div>';
+  loadWeather();
+}
+
+async function loadTrendChart() {
+  const data = await getJson("/cloud-cover");
+  const row = data[selectedStation] || Object.values(data)[0] || {};
+  const labels = (row.times || []).map(t => t.slice(11, 16));
+  const cloud = row.cloud_cover || [];
+  const precip = row.precip_prob || [];
+  const ctx = document.getElementById("trend-chart");
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        { label: "Cloud cover", data: cloud, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,.08)", tension: .35, pointRadius: 0, fill: true },
+        { label: "Rain chance", data: precip, borderColor: "#39d0d8", backgroundColor: "rgba(57,208,216,.05)", tension: .35, pointRadius: 0, fill: false }
+      ]
+    },
+    options: chartOptions()
+  });
+}
+
+function chartOptions() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: "index" },
+    plugins: { legend: { labels: { color: "#8b949e", boxWidth: 10, font: { size: 10 } } } },
+    scales: {
+      x: { ticks: { color: "#6e7681", maxTicksLimit: 6, font: { size: 9 } }, grid: { color: "rgba(48,54,61,.35)" } },
+      y: { min: 0, max: 100, ticks: { color: "#6e7681", font: { size: 9 } }, grid: { color: "rgba(48,54,61,.35)" } }
+    }
+  };
+}
+
+// ERA5-Land dataset window (real historical records)
+const DATA_START = "2018-06-01";
+const DATA_END = "2023-09-30";
+function setHistoryDates() {
+  const from = document.getElementById("hist-from");
+  const to = document.getElementById("hist-to");
+  from.min = DATA_START; from.max = DATA_END;
+  to.min = DATA_START; to.max = DATA_END;
+  // default to the last ~90 days of the real dataset
+  to.value = DATA_END;
+  from.value = "2023-07-01";
+}
+
+async function analyseHistory() {
+  const load = document.getElementById("hist-load");
+  const results = document.getElementById("hist-results");
+  const sid = document.getElementById("hist-station").value;
+  const start = document.getElementById("hist-from").value;
+  const end = document.getElementById("hist-to").value;
+  load.style.display = "flex";
+  results.style.display = "none";
+  try {
+    const h = await getJson(`/history/${sid}?start=${start}&end=${end}`);
+    if (histChart) histChart.destroy();
+    histChart = new Chart(document.getElementById("hist-chart"), {
+      type: "line",
+      data: { labels: h.labels, datasets: [{ label: "Flood probability", data: h.values, borderColor: "#f0883e", backgroundColor: "rgba(240,136,62,.08)", tension: .28, pointRadius: 0, fill: true }] },
+      options: chartOptions()
+    });
+    document.getElementById("hist-stats").textContent = `Max ${h.summary.max_probability}% - Average ${h.summary.avg_probability}% - ${h.summary.days} days`;
+    results.style.display = "block";
+  } finally {
+    load.style.display = "none";
+  }
+}
+
+async function boot() {
+  setHistoryDates();
+  await Promise.allSettled([Satellite.init(), loadStations(), loadWeather(), loadMetrics()]);
+  await loadTrendChart();
+}
+boot();
+</script>
 </body>
 </html>

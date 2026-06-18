@@ -1,0 +1,38 @@
+{
+  "total_records": 15584,
+  "n_train": 12467,
+  "n_test": 3117,
+  "flood_rate_overall": 0.1063911704312115,
+  "flood_rate_train": 0.10379401620277533,
+  "flood_rate_test": 0.11677895412255374,
+  "feature_names": [
+    "rainfall_mm",
+    "temp_max_c",
+    "temp_min_c",
+    "et0_mm",
+    "wind_max_kmh",
+    "solar_rad_mj",
+    "precip_hours",
+    "antecedent_7d",
+    "antecedent_30d",
+    "moisture_deficit",
+    "diurnal_range"
+  ],
+  "stations": [
+    "Bhadrachalam_Godavari_TG",
+    "Nalgonda_Krishna_TG",
+    "Hyderabad_Musi_TG",
+    "Warangal_Godavari_TG",
+    "Cuttack_Mahanadi_OD",
+    "Rourkela_Brahmani_OD",
+    "Bhubaneswar_OD",
+    "Balangir_Tel_OD"
+  ],
+  "date_range": {
+    "start": "2018-06-01",
+    "end": "2023-09-30"
+  },
+  "data_source": "ERA5-Land via Open-Meteo Archive API",
+  "labelling": "90th-pct per station + CWC documented events",
+  "data_mode": "ERA5-India-Real"
+}
