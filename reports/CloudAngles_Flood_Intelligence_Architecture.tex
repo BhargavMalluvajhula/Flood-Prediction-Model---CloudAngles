@@ -152,6 +152,23 @@ The persisted PyTorch model takes 11 scaled inputs through \texttt{Linear(11,8)}
 \end{tabularx}
 \end{center}
 
+\subsection{Verified photonic configuration}
+This is a photonic linear-optical simulation, not a qubit-register experiment. For the committed \texttt{QuantumLayer.simple(input\_size=2, output\_size=2)} call, MerLin constructs \texttt{input\_size + 1 = 3} optical modes and the initial Fock state \texttt{[1,0,1]}; it therefore uses \textbf{2 photons across 3 modes}. The default computation space is unbunched, and the layer returns measurement probabilities. The 2D encoder is a classical feature interface, not ``two qubits.''
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.5cm}Y@{}}
+\toprule
+\textbf{Item} & \textbf{Verified configuration}\\
+\midrule
+Physical category & Simulated photonic linear optics: two photons in three optical modes; unbunched Fock-space probability measurement.\\
+Qubit count & None. The implementation does not define or simulate a qubit register.\\
+Trainable photonic parameters & 12 total: two six-parameter trainable entangling layers (\texttt{LI\_simple} and \texttt{RI\_simple}).\\
+Total stored model parameters & 143, including the classical encoder and output head.\\
+Backend & Perceval SLOS strong simulation, called through MerLin; it is not execution on photonic hardware.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
 \subsection{Training configuration}
 Both models in the stored and multi-seed paths use Adam with learning rate 0.005, cosine-annealing scheduling, weighted binary cross-entropy, batch size 32, 100 epochs, and threshold 0.30. Positive examples are weighted using the negative-to-positive ratio in the current training partition.
 
@@ -207,6 +224,11 @@ The recorded experiment tested 16 candidate MOSDAC and IMD URLs across four time
 \finding{Himawari-9 remains the production satellite-frame source. INSAT-3DR is not claimed as an available source until a stable endpoint returns verified image content.}
 
 \section{Compute, artefacts, and reproducibility}
+\subsection{Compute record and limitations}
+The committed training scripts contain no CUDA, MPS, device-selection, or timing instrumentation. PyTorch tensors and modules are consequently created on their default CPU device; no GPU execution path was implemented or benchmarked. Perceval SLOS is recorded as a strong linear-optics simulator, rather than an accelerator or physical quantum processor.
+
+\caveat{The committed artefacts do not record the CPU model, RAM, GPU model, power draw, or elapsed training time. Consequently, this report does not state a CPU duration, a GPU duration, or a computer-power figure. A claim that a GPU was unsuitable would also be unsupported: the evidence only shows that the project did not implement or measure a GPU path. Future runs should log hardware inventory, accelerator availability, peak memory, and wall-clock time per model and seed.}
+
 \subsection{Committed artefacts}
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}p{3.3cm}p{3.8cm}Y@{}}
