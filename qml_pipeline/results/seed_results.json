@@ -1,0 +1,117 @@
+{
+  "seeds": [
+    42,
+    7,
+    123,
+    256,
+    999
+  ],
+  "results": {
+    "42": {
+      "train_flood_rate": 0.10387422796181921,
+      "test_flood_rate": 0.11645813282001925,
+      "qml": {
+        "f1": 0.7322175732217573,
+        "precision": 0.5902192242833052,
+        "recall": 0.9641873278236914,
+        "auc": 0.984841482761863
+      },
+      "classical": {
+        "f1": 0.6984126984126984,
+        "precision": 0.5457364341085271,
+        "recall": 0.9696969696969697,
+        "auc": 0.9851675799388218
+      },
+      "delta_f1": 0.033804874809058916
+    },
+    "7": {
+      "train_flood_rate": 0.10387422796181921,
+      "test_flood_rate": 0.11645813282001925,
+      "qml": {
+        "f1": 0.726895119418484,
+        "precision": 0.5833333333333334,
+        "recall": 0.9641873278236914,
+        "auc": 0.9868510816223235
+      },
+      "classical": {
+        "f1": 0.7412882787750792,
+        "precision": 0.601027397260274,
+        "recall": 0.9669421487603306,
+        "auc": 0.9898589779754368
+      },
+      "delta_f1": -0.014393159356595242
+    },
+    "123": {
+      "train_flood_rate": 0.10387422796181921,
+      "test_flood_rate": 0.11645813282001925,
+      "qml": {
+        "f1": 0.20862068965517241,
+        "precision": 0.11645813282001925,
+        "recall": 1.0,
+        "auc": 0.5
+      },
+      "classical": {
+        "f1": 0.7428571428571429,
+        "precision": 0.6030927835051546,
+        "recall": 0.9669421487603306,
+        "auc": 0.9886666226535508
+      },
+      "delta_f1": -0.5342364532019704
+    },
+    "256": {
+      "train_flood_rate": 0.10387422796181921,
+      "test_flood_rate": 0.11645813282001925,
+      "qml": {
+        "f1": 0.20862068965517241,
+        "precision": 0.11645813282001925,
+        "recall": 1.0,
+        "auc": 0.5
+      },
+      "classical": {
+        "f1": 0.755700325732899,
+        "precision": 0.6236559139784946,
+        "recall": 0.9586776859504132,
+        "auc": 0.9878403764321767
+      },
+      "delta_f1": -0.5470796360777266
+    },
+    "999": {
+      "train_flood_rate": 0.10387422796181921,
+      "test_flood_rate": 0.11645813282001925,
+      "qml": {
+        "f1": 0.7597402597402597,
+        "precision": 0.6256684491978609,
+        "recall": 0.9669421487603306,
+        "auc": 0.9876883311226745
+      },
+      "classical": {
+        "f1": 0.7399577167019028,
+        "precision": 0.6003430531732419,
+        "recall": 0.9641873278236914,
+        "auc": 0.9898099633690839
+      },
+      "delta_f1": 0.019782543038356915
+    }
+  },
+  "summary": {
+    "qml_f1_mean": 0.5272188663381692,
+    "qml_f1_std": 0.26037314401806,
+    "cls_f1_mean": 0.7356432324959444,
+    "cls_f1_std": 0.019446961106538367,
+    "qml_wins_all_seeds": false
+  },
+  "config": {
+    "split": "chronological 80/20 on date-sorted CSV",
+    "split_dates": {
+      "train_start": "2018-06-01",
+      "train_end": "2022-09-06",
+      "test_start": "2022-09-06",
+      "test_end": "2023-09-30"
+    },
+    "epochs": 100,
+    "lr": 0.005,
+    "batch_size": 32,
+    "threshold": 0.3,
+    "note": "Seed affects model weight init and batch shuffling only. The chronological split and MinMaxScaler are deterministic, so train/test flood rates are identical across seeds. This split differs from the positional one used by step1_data_acquisition, which is a station holdout, so these numbers are not directly comparable to results/qml_results.json."
+  }
+}

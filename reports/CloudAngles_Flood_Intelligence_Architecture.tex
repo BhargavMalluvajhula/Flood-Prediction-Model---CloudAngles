@@ -1,0 +1,134 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{parskip}
+
+\definecolor{navy}{HTML}{172554}
+\definecolor{blue}{HTML}{1D4ED8}
+\definecolor{purple}{HTML}{7C3AED}
+\definecolor{teal}{HTML}{0F766E}
+\definecolor{pale}{HTML}{EFF6FF}
+\definecolor{warning}{HTML}{9A3412}
+\definecolor{warnbg}{HTML}{FFF7ED}
+\definecolor{line}{HTML}{CBD5E1}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,pdftitle={CloudAngles Flood Intelligence: Evidence Update}}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{navy}CloudAngles Flood Intelligence}
+\rhead{\small\color{navy}Evidence update}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\finding}[1]{\vspace{4pt}\noindent\colorbox{pale}{\parbox{0.96\linewidth}{\small\textbf{Finding.} #1}}\vspace{4pt}}
+\newcommand{\caveat}[1]{\vspace{4pt}\noindent\colorbox{warnbg}{\parbox{0.96\linewidth}{\small\color{warning}\textbf{Interpretation guardrail.} #1}}\vspace{4pt}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{navy} CloudAngles Flood Intelligence}\\[4pt]
+{\large\color{blue} Architecture, evaluation evidence, and operational findings}\\[8pt]
+{\small Prepared from the repository artefacts on 13 July 2026}
+\end{center}
+\vspace{4pt}
+\hrule
+\vspace{10pt}
+
+\section*{Purpose and evidence boundary}
+This update replaces unsupported performance claims with values traceable to the repository. It covers the stored single-run model result, a five-seed re-training experiment, the train/test split discrepancy, and the recorded INSAT-3DR accessibility experiment. It does \emph{not} claim a photonic-QML advantage: the available robustness evidence does not support one.
+
+Primary artefacts are \url{qml_pipeline/results/qml_results.json},
+\url{qml_pipeline/results/seed_results.json}, and
+\url{qml_pipeline/run_seeds.py}. The latter date-sorts the existing
+15,584-row ERA5-Land feature CSV, applies an 80/20 chronological split, fits
+\texttt{MinMaxScaler} on training rows only, and retrains each model for 100 epochs
+at each specified seed.
+
+\section*{System architecture}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.9cm}p{3.2cm}Y@{}}
+\toprule
+\textbf{Stage} & \textbf{Component} & \textbf{Verified role}\\
+\midrule
+1 & Data & Eleven ERA5-Land-derived hydro-meteorological features for eight monitored stations, with a binary flood label in the existing CSV.\\
+2 & Preparation & Min--max scaling; the multi-seed experiment fits the scaler only on the chronological training partition.\\
+3 & MerLin QML & PyTorch encoder \(11\rightarrow8\rightarrow2\), MerLin two-dimensional quantum layer, then output head \(2\rightarrow4\rightarrow1\).\\
+4 & Baseline & Classical MLP \(11\rightarrow8\rightarrow4\rightarrow1\), trained under the same experiment loop.\\
+5 & Serving & FastAPI loads the persisted QML model and exposes health, metrics, station, history, and Himawari-9 satellite-frame endpoints.\\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\section*{Stored single-run result}
+The persisted \texttt{qml\_results.json} records the following test metrics. These values are valid only for that stored run and its existing positional split; they are not a multi-seed estimate.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Metric} & \textbf{MerLin QML} & \textbf{Classical MLP} & \textbf{QML - classical}\\
+\midrule
+F1 & 0.7307 & 0.7153 & +0.0154\\
+Precision & 0.5892 & 0.5666 & +0.0226\\
+Recall & 0.9615 & 0.9698 & -0.0082\\
+ROC-AUC & 0.9842 & 0.9804 & +0.0039\\
+Accuracy & 0.9172 & 0.9098 & +0.0074\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\caveat{The preprocessing routine used by the stored artefacts slices the CSV by row position. The CSV is stacked station-by-station rather than globally date-sorted, so this is not the chronological split claimed in the previous report. The stored result and the multi-seed result below therefore answer different evaluation questions and must not be compared as if they used one shared test set.}
+
+\section*{Five-seed chronological evaluation}
+The robustness experiment used seeds 42, 7, 123, 256, and 999. Its date-sorted split contains 12,467 training rows from 2018-06-01 through 2022-09-06 and 3,117 test rows from 2022-09-06 through 2023-09-30. The train and test flood rates are fixed across seeds at 10.39\% and 11.65\%, respectively, because the split and scaler are deterministic; only model initialization and mini-batch order vary.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{multiseed_f1_comparison.pdf}
+\caption{F1 by seed on the chronological holdout. Value labels are intentionally placed above each bar to keep the plot legible in print and on the GitHub Pages report link.}
+\end{figure}
+
+\begin{center}
+\small
+\begin{tabular}{crrrrr}
+\toprule
+\textbf{Seed} & \textbf{QML F1} & \textbf{Classical F1} & \textbf{Delta F1} & \textbf{QML AUC} & \textbf{Classical AUC}\\
+\midrule
+42  & 0.7322 & 0.6984 & +0.0338 & 0.9848 & 0.9852\\
+7   & 0.7269 & 0.7413 & -0.0144 & 0.9869 & 0.9899\\
+123 & 0.2086 & 0.7429 & -0.5342 & 0.5000 & 0.9887\\
+256 & 0.2086 & 0.7557 & -0.5471 & 0.5000 & 0.9878\\
+999 & 0.7597 & 0.7400 & +0.0198 & 0.9877 & 0.9898\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\finding{QML mean F1 is 0.5272 +/- 0.2604, versus 0.7356 +/- 0.0194 for the classical MLP. QML wins 2 of 5 seeds, not all five. The multi-seed evidence does not establish a reliable QML improvement.}
+
+At seeds 123 and 256, QML has AUC 0.5000, recall 1.0000, and precision 0.1165, which equals the chronological test flood rate. Those metrics are consistent with a degenerate all-positive decision pattern and should be investigated before operational claims are made. The classical baseline remains comparatively stable across the five seeds.
+
+\section*{Satellite accessibility result}
+The recorded INSAT-3DR URL experiment tested 16 candidate URLs: four recent half-hour timestamps across four MOSDAC/IMD URL patterns. No usable image response was found. MOSDAC paths returned HTTP 200 with \texttt{text/html} and identical 56,208-byte responses, including HTML rather than JPEG magic bytes; IMD paths returned HTTP 404. The HTTP 200 responses were therefore soft-404 application pages, not satellite frames.
+
+\finding{INSAT-3DR was not adopted. The API remains on the existing Himawari-9 fallback path, which was verified during the recorded API check to return 12 frames.}
+
+\section*{Operational recommendations}
+\begin{enumerate}[leftmargin=1.4em]
+\item Present the persisted model metrics as a single-run positional-split result, not as a chronological or robust benchmark.
+\item Use the committed multi-seed script and JSON as the current robustness record. Do not describe the QML model as outperforming the baseline until a revised model wins reliably under a pre-specified evaluation protocol.
+\item Investigate the two collapse cases (initialization, bounded encoder activation, and optimization behavior are candidate mechanisms; no root cause is asserted here).
+\item Keep Himawari-9 as the production satellite source until INSAT-3DR returns verified image content from a stable endpoint.
+\end{enumerate}
+
+\section*{Reproducibility}
+Run \texttt{python qml\_pipeline/run\_seeds.py} in the project environment to regenerate \texttt{seed\_results.json}. The report figure is generated from that JSON by \texttt{python reports/generate\_multiseed\_figure.py}. All paths in this document are relative to the repository; there are no machine-specific figure references.
+
+\end{document}
